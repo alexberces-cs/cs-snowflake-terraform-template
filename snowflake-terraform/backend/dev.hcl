@@ -6,6 +6,6 @@
 # path = "../../tf-demo-state/dev.tfstate"
 
 # resource_group_name  = "snowflake-terraform-rg"
-storage_account_name = "sttfstatecs123"
+storage_account_name = "sttfstatecsdemo01"
 container_name       = "tfstate"
 key                  = "snowflake/dev.tfstate"
