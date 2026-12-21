@@ -27,12 +27,12 @@ warehouse and holds a database role, and the database role holds the data permis
 
 ```text
 cs-snowflake-terraform-template/
-├─ .github/workflows/        # checks.yml (pull requests) and deploy.yml (merge to main)
+├─ .github/workflows/        # terraform_checks.yml (pull requests), terraform_deploy.yml (merge to main)
 ├─ initial-setup/
 │  └─ terraform_user.sql     # one-off SQL that creates the user Terraform logs in as
 └─ snowflake-terraform/
    ├─ backend/
-   │  └─ example.hcl         # copy to dev.hcl with the client's state storage details
+   │  └─ dev.hcl             # where dev's state file is stored (client's storage details)
    ├─ modules/               # database, schema, warehouse, account_roles, database_roles,
    │                         # grants, service_users, ingestion
    ├─ dev.tfvars             # dev settings
@@ -96,9 +96,12 @@ Terraform keeps a state file recording what it has created. It lives in the **cl
 handed over with the repo. Clear Strategy doesn't host it.
 
 1. Create the storage in the client's cloud (for Azure: a storage account with a private container called `tfstate`).
-2. In `snowflake-terraform/versions.tf`, remove the `#` from the one `backend` line that matches the client's cloud.
-3. Copy `backend/example.hcl` to `backend/dev.hcl` and fill in the client's details. Commit `backend/dev.hcl`:
-   it holds no secrets, and the pipeline only deploys once it exists.
+2. In `snowflake-terraform/versions.tf`, make sure only the `backend` line that matches the client's cloud is
+   uncommented. Azure (`backend "azurerm" {}`) is switched on by default.
+3. Fill in `backend/dev.hcl` with the client's details. The commented lines at the top show what each cloud needs.
+   For Azure that's `storage_account_name`, `container_name` and `key`. Leave out `resource_group_name`: with
+   `ARM_ACCESS_KEY` set, Terraform doesn't need it, and including it makes Terraform try to log in through the
+   Azure CLI instead. Commit `backend/dev.hcl`: it holds no secrets.
 
 ### 5. Fill in the settings
 
@@ -117,7 +120,7 @@ Edit `snowflake-terraform/dev.tfvars`. These are the settings that change per cl
 | `statement_timeout_in_seconds` | `3600` | Longest a query can run |
 | `bi_read_schemas` | `["TGT"]` | Schemas the BI role can read |
 | `elt_user_name`, `bi_user_name` | `SVC_ELT_DEV`, `SVC_BI_DEV` | Tool login names |
-| `elt_user_public_key`, `bi_user_public_key` | `MIIBIjANBg...` | Each tool's public key, on one line without `BEGIN`/`END` lines |
+| `elt_user_public_key`, `bi_user_public_key` | `MIIBIjANBg...` | Optional. Each tool's public key, on one line without `BEGIN`/`END` lines. Leave commented out until the tool is connected |
 | `network_policy_name` | `DEV_SERVICE_USERS_POLICY` | Name of the IP restriction |
 | `allowed_ip_list` | `["203.0.113.0/24"]` | IP ranges the tools can log in from. Empty = no restriction |
 | `enable_ingestion` | `false` | `true` creates the Azure storage integration and stage |
@@ -125,8 +128,10 @@ Edit `snowflake-terraform/dev.tfvars`. These are the settings that change per cl
 | `azure_tenant_id` | `<client tenant id>` | Only used when ingestion is on |
 | `landing_url` | `azure://<account>.blob.core.windows.net/<container>/dev/` | Only used when ingestion is on |
 
-Each tool (for example the ELT tool and Power BI) gets its own key pair, made with the same `openssl`
-commands as in step 2. The private key goes into the tool, and the public key goes here. Public keys are safe to commit.
+The service users are created either way. Until a public key is added, nothing can log in as them.
+When a tool is connected (for example the ELT tool or Power BI), it gets its own key pair, made with the same
+`openssl` commands as in step 2. The private key goes into the tool, and the public key goes in the settings file.
+Public keys are safe to commit.
 
 Account-level names include the environment (`DEV_`, `TST_`) because environments may share one Snowflake account.
 
@@ -141,18 +146,19 @@ Account-level names include the environment (`DEV_`, `TST_`) because environment
 
 | Workflow | Runs when | What it does |
 | --- | --- | --- |
-| `checks.yml` | A pull request to `main` | Checks formatting and that the code is valid, then plans dev |
-| `deploy.yml` | A merge to `main` that changes `snowflake-terraform/` | Deploys dev, applying exactly the plan it made |
+| `terraform_checks.yml` | A pull request to `main` | Checks formatting and that the code is valid, then plans dev |
+| `terraform_deploy.yml` | A merge to `main` that changes `snowflake-terraform/`, or **Run workflow** on the Actions tab | Deploys dev, applying exactly the plan it made |
 
-Both workflows skip the plan and deploy (with a note in the run summary) until `backend/dev.hcl` exists, so the
-template itself never deploys.
+Both workflows skip the plan and deploy (with a note in the run summary) if `backend/dev.hcl` doesn't exist.
+
+The pipeline logs in with the repository secrets from step 3, so add those before the first pull request.
 
 Protect `main` under **Settings → Branches** by requiring a pull request, an approval and passing checks,
 so nothing deploys without a review.
 
 **Adding tst:** `tst.tfvars` is ready, but the pipeline doesn't deploy it yet. To add it, copy the `deploy-dev`
-job in `deploy.yml` as `deploy-tst`, change `dev` to `tst`, and add `needs: deploy-dev`. Do the same for
-`plan-dev` in `checks.yml`, and create `backend/tst.hcl` with its own `key`.
+job in `terraform_deploy.yml` as `deploy-tst`, change `dev` to `tst`, and add `needs: deploy-dev`. Do the same for
+`plan-dev` in `terraform_checks.yml`, and create `backend/tst.hcl` with its own `key`.
 
 ## Running Terraform from your laptop
 
@@ -176,6 +182,16 @@ $env:TF_VAR_snowflake_role = "ACCOUNTADMIN"
 $env:TF_VAR_snowflake_private_key = Get-Content -Raw "$HOME\.ssh\terraform_key.p8"
 ```
 
+If you're using the Azure backend, also set the storage key:
+
+```bash
+export ARM_ACCESS_KEY=<storage account key>          # Mac / Linux
+```
+
+```powershell
+$env:ARM_ACCESS_KEY = "<storage account key>"         # Windows PowerShell
+```
+
 Then, from inside `snowflake-terraform/`:
 
 ```bash
@@ -187,8 +203,10 @@ terraform destroy -var-file=dev.tfvars   # removes everything again
 
 In PowerShell, put quotes around any option containing `=`, for example `terraform plan "-var-file=dev.tfvars"`.
 
-Without a backend configured, Terraform keeps state in a local `terraform.tfstate` file. That's fine for a quick
-test, and `.gitignore` keeps it out of git. Never commit a state file.
+For a quick test without any cloud storage, switch `versions.tf` to `backend "local" {}` (comment out the
+`azurerm` line), and run `terraform init -reconfigure` without `-backend-config`. Terraform then keeps state in a local
+`terraform.tfstate` file, which `.gitignore` keeps out of git. Switch it back before committing, and never commit
+a state file.
 
 ## Handover
 
