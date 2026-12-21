@@ -2,21 +2,21 @@
 db_name = "DEV_DB"
 
 # warehouse
-elt_wh_name = "ELT_DEV_WH"
-bi_wh_name  = "BI_DEV_WH"
+elt_wh_name = "ELT_DEV_DEMO_WH"
+bi_wh_name  = "BI_DEV_DEMO_WH"
 
 # schema
 db_schema_name = ["ACQ", "INT", "TGT", "TRF"]
 
 # roles
-elt_role_name    = "ELT_DEV_ROLE"
-elt_db_role_name = "ELT_DEV_ROLE"
+elt_role_name    = "ELT_DEV_DEMO_ROLE"
+elt_db_role_name = "ELT_DEV_DEMO_ROLE"
 
-bi_role_name    = "BI_DEV_ROLE"
-bi_db_role_name = "BI_DEV_ROLE"
+bi_role_name    = "BI_DEV_DEMO_ROLE"
+bi_db_role_name = "BI_DEV_DEMO_ROLE"
 
 # cost controls: credits per month across both warehouses
-resource_monitor_name        = "DEV_MONITOR"
+resource_monitor_name        = "DEV_DEMO_MONITOR"
 monthly_credit_quota         = 20
 monitor_notify_users         = [] # e.g. ["JANE_DOE"], users need a verified email
 statement_timeout_in_seconds = 3600
