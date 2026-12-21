@@ -15,8 +15,6 @@ elt_db_role_name = "ELT_DEV_ROLE"
 bi_role_name    = "BI_DEV_ROLE"
 bi_db_role_name = "BI_DEV_ROLE"
 
-# --- NEW -----------------------------------------------------------------
-
 # cost controls: credits per month across both warehouses
 resource_monitor_name        = "DEV_MONITOR"
 monthly_credit_quota         = 20
@@ -26,11 +24,11 @@ statement_timeout_in_seconds = 3600
 # BI can read these schemas only
 bi_read_schemas = ["TGT"]
 
-# service users: paste each tool's PUBLIC key on one line, without BEGIN/END lines
-elt_user_name       = "SVC_ELT_DEV"
-bi_user_name        = "SVC_BI_DEV"
-elt_user_public_key = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlfKe+8RB8IqzzdEwtvcUyAgNiYJqfMK9ALxeSm+cnd8ox1g3LRss/7TGt2IODAFr6coPli2/Qn+zwgQSXnQsmQR4p9mQjIW40ji/sDnXBGy8D6F2PHkMMzegOD9J8pkKLQnMPoZMh+rTRlxkVDaK3sxtlzcPh6mmKGgxq++iM1kRsag6iPNsglhsOZLRdCg/21bpDH0g4RaNmP4/oLwFmtGLQ6tGhRroN/rtR4WPSHgG75GuSZyb880suVdOTpmH53VHy5SwqSwwFGP7MPsdJSsQHmH65MtcOJ+BkJUlEC1BMBqcYSIPR756RH4VlCq2D6tptTmVmT144NI+Pn4xmwIDAQAB"
-bi_user_public_key  = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAlfKe+8RB8IqzzdEwtvcUyAgNiYJqfMK9ALxeSm+cnd8ox1g3LRss/7TGt2IODAFr6coPli2/Qn+zwgQSXnQsmQR4p9mQjIW40ji/sDnXBGy8D6F2PHkMMzegOD9J8pkKLQnMPoZMh+rTRlxkVDaK3sxtlzcPh6mmKGgxq++iM1kRsag6iPNsglhsOZLRdCg/21bpDH0g4RaNmP4/oLwFmtGLQ6tGhRroN/rtR4WPSHgG75GuSZyb880suVdOTpmH53VHy5SwqSwwFGP7MPsdJSsQHmH65MtcOJ+BkJUlEC1BMBqcYSIPR756RH4VlCq2D6tptTmVmT144NI+Pn4xmwIDAQAB"
+# service users: add each tool's PUBLIC key (one line, no BEGIN/END lines) once the tool is connected
+elt_user_name = "SVC_ELT_DEV"
+bi_user_name  = "SVC_BI_DEV"
+# elt_user_public_key = "<ELT tool's public key>"
+# bi_user_public_key  = "<BI tool's public key>"
 
 # network policy for the service users: leave empty to allow any IP
 network_policy_name = "DEV_SERVICE_USERS_POLICY"

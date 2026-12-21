@@ -42,8 +42,8 @@ variable "bi_read_schemas" {
 # --- NEW: service users -------------------------------------------------------
 variable "elt_user_name" {}
 variable "bi_user_name" {}
-variable "elt_user_public_key" {}
-variable "bi_user_public_key" {}
+variable "elt_user_public_key" { default = null }
+variable "bi_user_public_key" { default = null }
 
 variable "network_policy_name" {}
 

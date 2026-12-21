@@ -16,12 +16,14 @@ variable "bi_user_name" {
 
 variable "elt_user_public_key" {
   type        = string
-  description = "RSA public key for the ELT user, on one line without the BEGIN/END lines"
+  default     = null
+  description = "RSA public key for the ELT user, on one line without the BEGIN/END lines. Leave out until the tool is connected."
 }
 
 variable "bi_user_public_key" {
   type        = string
-  description = "RSA public key for the BI user, on one line without the BEGIN/END lines"
+  default     = null
+  description = "RSA public key for the BI user, on one line without the BEGIN/END lines. Leave out until the tool is connected."
 }
 
 variable "network_policy_name" {
